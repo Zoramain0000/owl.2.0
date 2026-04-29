@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>traceOwl — IP Intelligence & Tracking System</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- Particle Background Canvas -->
+  <canvas id="particleCanvas"></canvas>
+
+  <!-- Header -->
+  <header>
+    <div class="logo">
+      <svg viewBox="0 0 38 38" fill="none">
+        <circle cx="19" cy="19" r="17" stroke="#00f0ff" stroke-width="2" opacity=".3"/>
+        <circle cx="19" cy="19" r="10" stroke="#7c3aed" stroke-width="2"/>
+        <circle cx="19" cy="19" r="4" fill="#00f0ff"/>
+        <line x1="19" y1="0" x2="19" y2="8" stroke="#00f0ff" stroke-width="1.5" opacity=".5"/>
+        <line x1="19" y1="30" x2="19" y2="38" stroke="#00f0ff" stroke-width="1.5" opacity=".5"/>
+        <line x1="0" y1="19" x2="8" y2="19" stroke="#00f0ff" stroke-width="1.5" opacity=".5"/>
+        <line x1="30" y1="19" x2="38" y2="19" stroke="#00f0ff" stroke-width="1.5" opacity=".5"/>
+      </svg>
+      <div>
+        <h1>traceOwl</h1>
+        <span>IP Intelligence &bull; Tracking System</span>
+      </div>
+    </div>
+    <div class="header-badge">
+      <span class="status-dot" id="statusDot"></span>
+      <span id="statusLabel" style="font-size:13px;color:var(--dim)">Initializing</span>
+      <span class="badge" id="modeBadge">Standalone</span>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main>
+
+    <!-- TOP: Deployment & Stats -->
+    <div class="grid-2" style="margin-bottom:20px">
+      <!-- Deployment Controls -->
+      <div class="card">
+        <div class="card-title"><span class="ico">🎯</span> Deployment & Callback Setup</div>
+
+        <label>Step 1: Create Callback Receiver</label>
+        <div class="flex-row mb-2">
+          <button class="btn btn-primary btn-sm" onclick="createWebhookToken()">🔗 Create Webhook URL</button>
+          <span class="text-xs text-dim" id="whStatus">Not created</span>
+        </div>
+        <div id="whUrlDisplay" class="url-display" style="display:none">
+          <span id="whUrlValue"></span>
+          <button class="copy-btn" onclick="copyWebhookUrl()" title="Copy URL">📋</button>
+        </div>
+
+        <label class="mt-2">Step 2: Generate Tracking Page</label>
+        <button class="btn btn-secondary btn-sm" onclick="generateTrackingPage()">⚙️ Generate & Preview</button>
+
+        <label class="mt-2">Step 3: Deploy Live (No Terminal)</label>
+        <div class="btn-group">
+          <button class="btn btn-success btn-sm" onclick="deployToTiiny()">🚀 Deploy to Tiiny.host</button>
+          <button class="btn btn-secondary btn-sm" onclick="deployNetlifyDrop()">📤 Netlify Drop</button>
+        </div>
+        <p class="text-xs text-dim mt-2">Opens a new tab — drag & drop or paste the generated HTML code.</p>
+
+        <label class="mt-2">Step 4: Start Collection</label>
+        <div class="flex-row">
+          <button class="btn btn-primary btn-sm" onclick="startPolling()">▶️ Start Listening</button>
+          <button class="btn btn-danger btn-sm" onclick="stopPolling()">⏹ Stop</button>
+          <label class="toggle" style="margin:0 0 0 auto">
+            <input type="checkbox" id="autoScrollToggle" checked>
+            <span class="slider"></span>
+          </label>
+          <span class="text-xs text-dim">Auto-scroll</span>
+        </div>
+        <div class="progress-bar mt-2"><div class="fill" id="pollProgress"></div></div>
+      </div>
+
+      <!-- Stats Dashboard -->
+      <div class="card">
+        <div class="card-title"><span class="ico">📊</span> Dashboard Stats</div>
+        <div class="stat-grid" id="statsGrid">
+          <div class="stat-box"><div class="num" id="statHits">0</div><div class="lbl">Hits Collected</div></div>
+          <div class="stat-box"><div class="num" id="statCountries">0</div><div class="lbl">Countries</div></div>
+          <div class="stat-box"><div class="num" id="statUniqueIPs">0</div><div class="lbl">Unique IPs</div></div>
+          <div class="stat-box"><div class="num" id="statLastHit">—</div><div class="lbl">Last Hit</div></div>
+        </div>
+        <div class="flex-row mt-2">
+          <span class="text-xs text-dim">Callback URL:</span>
+          <code id="callbackUrlDisplay" style="font-size:11px">No URL yet</code>
+          <span class="text-xs text-dim">Deployed:</span>
+          <code id="deployedUrlDisplay" style="font-size:11px">—</code>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="card" style="padding:16px 20px">
+      <div class="tabs" id="mainTabs">
+        <button class="tab active" data-tab="tab-console">📟 Live Console</button>
+        <button class="tab" data-tab="tab-data">📋 Geo Data Table</button>
+        <button class="tab" data-tab="tab-map">🗺 Map View</button>
+        <button class="tab" data-tab="tab-gen">📄 Tracking Page Gen</button>
+        <button class="tab" data-tab="tab-config">⚙️ Config</button>
+      </div>
+
+      <!-- Tab: Console -->
+      <div class="panel active" id="tab-console">
+        <div class="console" id="console"></div>
+      </div>
+
+      <!-- Tab: Data Table -->
+      <div class="panel" id="tab-data">
+        <div style="overflow-x:auto">
+          <table class="data-table" id="geoTable">
+            <thead>
+              <tr>
+                <th>#</th><th>Timestamp</th><th>IP</th><th>Country</th><th>City</th>
+                <th>Lat/Lng</th><th>ISP</th><th>OS</th><th>Browser</th><th>Device</th>
+              </tr>
+            </thead>
+            <tbody id="geoTableBody"></tbody>
+          </table>
+        </div>
+        <div class="flex-row mt-2">
+          <button class="btn btn-secondary btn-sm" onclick="exportCSV()">📥 Export CSV</button>
+          <button class="btn btn-danger btn-sm" onclick="clearData()">🗑 Clear All</button>
+        </div>
+      </div>
+
+      <!-- Tab: Map -->
+      <div class="panel" id="tab-map">
+        <div id="map">
+          <div class="placeholder">
+            <div class="big">🗺</div>
+            <div class="txt">Geo data will appear here as hits come in</div>
+            <div class="text-xs text-dim mt-2" id="mapCoords">No coordinates yet</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab: Tracking Page Generator -->
+      <div class="panel" id="tab-gen">
+        <label>Generated Tracking Page HTML</label>
+        <p class="text-xs text-dim mb-2">
+          This is the self-contained tracking page that victims visit.
+          It includes the redirect with delay, geo-fetch, and callback to your webhook URL.
+        </p>
+        <textarea id="trackingPageOutput" rows="16" style="font-size:11px" readonly></textarea>
+        <div class="btn-group">
+          <button class="btn btn-secondary btn-sm" onclick="copyTrackingCode()">📋 Copy Code</button>
+          <button class="btn btn-secondary btn-sm" onclick="previewTrackingPage()">👁 Preview</button>
+          <button class="btn btn-secondary btn-sm" onclick="downloadTrackingPage()">⬇ Download .html</button>
+        </div>
+      </div>
+
+      <!-- Tab: Config -->
+      <div class="panel" id="tab-config">
+        <div class="grid-2">
+          <div>
+            <div class="card-title"><span class="ico">🔑</span> API Configuration</div>
+            <label>Primary Geolocation API</label>
+            <select id="geoApiSelect">
+              <option value="ip-api">ip-api.com (free, no key)</option>
+              <option value="bigdatacloud">BigDataCloud (free tier)</option>
+              <option value="ipgeolocation">ipgeolocation.io (needs key)</option>
+            </select>
+            <label>API Key (if required)</label>
+            <input type="text" id="apiKeyInput" placeholder="Leave blank if using ip-api.com">
+            <label>Redirect URL (after tracking)</label>
+            <input type="text" id="redirectUrlInput" value="https://example.com">
+            <label>Redirect Delay (seconds)</label>
+            <input type="number" id="redirectDelayInput" value="3" min="0" max="30">
+          </div>
+          <div>
+            <div class="card-title"><span class="ico">📡</span> Callback Settings</div>
+            <label>Callback URL (Webhook.site)</label>
+            <input type="text" id="callbackUrlInput" placeholder="https://webhook.site/your-token-uuid">
+            <label>Polling Interval (ms)</label>
+            <input type="number" id="pollIntervalInput" value="2000" min="1000" max="30000">
+            <label>Tracking Page Title</label>
+            <input type="text" id="trackingTitleInput" value="Loading...">
+            <div class="btn-group mt-2">
+              <button class="btn btn-secondary btn-sm" onclick="applyConfig()">✅ Apply</button>
+              <button class="btn btn-secondary btn-sm" onclick="resetConfig()">↺ Reset</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer Actions -->
+    <div class="flex-row mt-4" style="justify-content:center;gap:12px">
+      <button class="btn btn-danger btn-sm" onclick="clearAllData()">🧹 Reset Everything</button>
+      <span class="text-xs text-dim">traceOwl v2.0 — All browser, no server</span>
+    </div>
+
+  </main>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>
